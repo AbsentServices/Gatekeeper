@@ -126,6 +126,35 @@ class Blacklist(commands.Cog):
         except discord.Forbidden:
             pass
 
+    async def send_kick_failure_log(self, guild: discord.Guild, member: discord.Member, reason: str):
+        """Reports a blacklisted user that could not be kicked."""
+        log_channel_id = database.get_log_channel(guild.id)
+        if not log_channel_id:
+            return
+        channel = guild.get_channel(log_channel_id)
+        if not channel:
+            return
+
+        embed = discord.Embed(
+            title="⚠️ Could Not Kick Blacklisted User",
+            description=f"A globally blacklisted user joined **{guild.name}**, but I could not remove them.",
+            color=discord.Color.orange(),
+            timestamp=discord.utils.utcnow(),
+        )
+        embed.set_author(name=f"{member.name} ({member.id})", icon_url=member.display_avatar.url)
+        embed.add_field(name="User Mention", value=member.mention, inline=True)
+        embed.add_field(name="Blacklist Reason", value=f"```{reason}```", inline=False)
+        embed.add_field(
+            name="Error",
+            value="Missing the Kick Members permission, or my role is below the user's role.",
+            inline=False,
+        )
+
+        try:
+            await channel.send(embed=embed)
+        except discord.Forbidden:
+            pass
+
     @commands.Cog.listener()
     async def on_member_join(self, member: discord.Member):
         """Auto-kick members on join if blacklisted, verifying guild whitelists first."""
@@ -145,7 +174,7 @@ class Blacklist(commands.Cog):
                 await member.kick(reason=f"Global Network Blacklist: {reason}")
                 await self.send_kick_log(member.guild, member, reason)
             except discord.Forbidden:
-                pass
+                await self.send_kick_failure_log(member.guild, member, reason)
 
     @commands.hybrid_group(name="blacklist", fallback="check")
     async def blacklist(self, ctx: commands.Context, user: discord.User):
@@ -192,12 +221,8 @@ class Blacklist(commands.Cog):
 
         success = database.add_to_global_blacklist(user_id=user.id, reason=reason, admin_id=ctx.author.id)
         if success:
-            await prompt_msg.edit(
-                content=f"🌐 **Global Blacklist Updated:** {user.mention} was blacklisted across all servers.\n**Reason:** *{reason}*",
-                view=None
-            )
-
             # Kick user across connected guilds
+            failures = []
             for guild in self.bot.guilds:
                 member = guild.get_member(user.id)
                 if member and not database.is_whitelisted(guild.id, user.id):
@@ -205,7 +230,13 @@ class Blacklist(commands.Cog):
                         await member.kick(reason=f"Global Blacklist: {reason}")
                         await self.send_kick_log(guild, member, reason)
                     except discord.Forbidden:
-                        pass
+                        failures.append(guild.name)
+                        await self.send_kick_failure_log(guild, member, reason)
+
+            result = f"🌐 **Global Blacklist Updated:** {user.mention} was blacklisted across all servers.\n**Reason:** *{reason}*"
+            if failures:
+                result += f"\n⚠️ Could not kick the user in: {', '.join(failures)}. Check my permissions and role position."
+            await prompt_msg.edit(content=result, view=None)
         else:
             await prompt_msg.edit(content=f"⚠️ Failed to add {user.mention} to the global blacklist.", view=None)
 

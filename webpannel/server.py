@@ -1,25 +1,42 @@
 import sys
 import os
+import secrets
 from pathlib import Path
 
 # Add parent directory to path so we can import `database.py`
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 import database
 
-from fastapi import FastAPI, HTTPException
+from dotenv import load_dotenv
+from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
 from pydantic import BaseModel
 import uvicorn
 
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+
+API_KEY = os.getenv("WEBPANEL_API_KEY")
+
 app = FastAPI(title="Gatekeeper Security Web Panel", version="1.0.0")
+
+
+def require_api_key(x_api_key: str | None = Header(default=None)):
+    """Reject API requests that do not carry the configured API key."""
+    if not API_KEY:
+        raise HTTPException(
+            status_code=503,
+            detail="Web panel API key is not configured. Set WEBPANEL_API_KEY.",
+        )
+    if x_api_key is None or not secrets.compare_digest(x_api_key.encode(), API_KEY.encode()):
+        raise HTTPException(status_code=401, detail="Invalid or missing API key.")
+
 
 class BlacklistAddRequest(BaseModel):
     user_id: int
     reason: str
     admin_id: int = 0
 
-@app.get("/api/blacklist")
+@app.get("/api/blacklist", dependencies=[Depends(require_api_key)])
 def get_blacklist():
     """API endpoint to retrieve all blacklisted users with details."""
     try:
@@ -29,7 +46,7 @@ def get_blacklist():
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@app.delete("/api/blacklist/{user_id}")
+@app.delete("/api/blacklist/{user_id}", dependencies=[Depends(require_api_key)])
 def remove_blacklist(user_id: int):
     """API endpoint to remove a user from the global blacklist."""
     success = database.remove_from_global_blacklist(user_id)
@@ -37,7 +54,7 @@ def remove_blacklist(user_id: int):
         return {"success": True, "message": f"User {user_id} removed from blacklist."}
     raise HTTPException(status_code=404, detail="User not found on blacklist.")
 
-@app.post("/api/blacklist")
+@app.post("/api/blacklist", dependencies=[Depends(require_api_key)])
 def add_blacklist(payload: BlacklistAddRequest):
     """API endpoint to add a user to the global blacklist."""
     success = database.add_to_global_blacklist(payload.user_id, payload.reason, payload.admin_id)

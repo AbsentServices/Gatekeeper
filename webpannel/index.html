@@ -25,6 +25,8 @@
                 </div>
             </div>
             <div class="flex items-center space-x-3">
+                <input type="password" id="api-key-input" onchange="saveApiKey()" placeholder="API Key"
+                    class="px-3 py-1.5 bg-gray-900 border border-gray-700 rounded-xl text-sm text-white focus:outline-none focus:border-red-500 w-40">
                 <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                     <span class="w-2 h-2 mr-2 rounded-full bg-emerald-400 animate-pulse"></span> Live Sync Active
                 </span>
@@ -96,10 +98,23 @@
     <script>
         let blacklistData = [];
 
+        function apiHeaders() {
+            return { 'X-API-Key': localStorage.getItem('gatekeeper_api_key') || '' };
+        }
+
+        function saveApiKey() {
+            localStorage.setItem('gatekeeper_api_key', document.getElementById('api-key-input').value);
+            fetchBlacklist();
+        }
+
         async function fetchBlacklist() {
             try {
-                const response = await fetch('/api/blacklist');
+                const response = await fetch('/api/blacklist', { headers: apiHeaders() });
                 const result = await response.json();
+                if (response.status === 401 || response.status === 503) {
+                    document.getElementById('blacklist-table-body').innerHTML = `<tr><td colspan="5" class="py-8 text-center text-amber-400">Enter a valid API key in the top bar to load the blacklist.</td></tr>`;
+                    return;
+                }
                 if (result.success) {
                     blacklistData = result.data;
                     document.getElementById('total-count').innerText = blacklistData.length;
@@ -144,10 +159,12 @@
         async function revokeUser(userId) {
             if (!confirm(`Are you sure you want to remove user ${userId} from the global blacklist?`)) return;
             try {
-                const response = await fetch(`/api/blacklist/${userId}`, { method: 'DELETE' });
+                const response = await fetch(`/api/blacklist/${userId}`, { method: 'DELETE', headers: apiHeaders() });
                 const result = await response.json();
                 if (result.success) {
                     fetchBlacklist();
+                } else if (response.status === 401 || response.status === 503) {
+                    alert('Enter a valid API key in the top bar.');
                 } else {
                     alert('Failed to revoke user.');
                 }
@@ -170,6 +187,7 @@
         }
 
         // Initial load
+        document.getElementById('api-key-input').value = localStorage.getItem('gatekeeper_api_key') || '';
         fetchBlacklist();
     </script>
 </body>
