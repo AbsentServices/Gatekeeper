@@ -1,5 +1,6 @@
 import discord
 from discord.ext import commands
+from helpers import send_ephemeral
 
 class Lockdown(commands.Cog):
     def __init__(self, bot):
@@ -15,7 +16,7 @@ class Lockdown(commands.Cog):
         # Check current permissions to avoid redundant updates
         overwrite = target_channel.overwrites_for(default_role)
         if overwrite.send_messages is False:
-            await ctx.send(f"⚠️ {target_channel.mention} is already locked down.", ephemeral=True)
+            await send_ephemeral(ctx, f"⚠️ {target_channel.mention} is already locked down.")
             return
 
         # Disable send_messages for the @everyone role
@@ -23,7 +24,7 @@ class Lockdown(commands.Cog):
         try:
             await target_channel.set_permissions(default_role, overwrite=overwrite, reason=f"Lockdown by {ctx.author}: {reason}")
         except discord.Forbidden:
-            await ctx.send("❌ I do not have permission to modify channel permissions.", ephemeral=True)
+            await send_ephemeral(ctx, "❌ I do not have permission to modify channel permissions.")
             return
 
         embed = discord.Embed(
@@ -51,7 +52,7 @@ class Lockdown(commands.Cog):
         try:
             await target_channel.set_permissions(default_role, overwrite=overwrite, reason=f"Unlock by {ctx.author}")
         except discord.Forbidden:
-            await ctx.send("❌ I do not have permission to modify channel permissions.", ephemeral=True)
+            await send_ephemeral(ctx, "❌ I do not have permission to modify channel permissions.")
             return
 
         embed = discord.Embed(
