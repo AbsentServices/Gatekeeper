@@ -21,29 +21,37 @@ pip install .
 ```
 
 ### 2. Configure your environment variables:
-Copy .env.example to .env and insert your Discord Bot Token:
+Create a file named `.env` in the project root. Add your Discord bot token:
 
 ```
 DISCORD_TOKEN=your_actual_bot_token_here
+WEBPANEL_API_KEY=your_secret_api_key_here
 ```
+
+`WEBPANEL_API_KEY` is the password for the web panel. The panel sends it with each request.
+The key is only used by the web panel. The bot does not need it.
 
 ### 3. Run the bot:
 
 ```
 python gatekeeper.py
 ```
----
 
-### Step 4: Commit and push package files to GitHub
+## Web panel
 
-Run the following commands in your terminal:
+The web panel is a small local web server. It serves `webpannel/index.html` and the `/api/blacklist` endpoints.
 
-```bash
-# Add newly created package files
-git add pyproject.toml README.md cogs/__init__.py
+The panel reads `WEBPANEL_API_KEY` from `.env` in the project root. If the variable is not set, the API returns error 503.
+If the request has no key or the wrong key, the API returns error 401.
+The key is not needed to open the page. You need it to load, add, or remove blacklist entries.
 
-# Commit changes
-git commit -m "Add pyproject.toml package metadata and README documentation"
+### Run the panel:
 
-# Push to GitHub
-git push origin main
+```
+cd webpannel
+python server.py
+```
+
+Open `http://127.0.0.1:8000` in your browser.
+Enter the API key in the **API Key** field in the top bar.
+The panel saves the key in your browser and loads the blacklist.
