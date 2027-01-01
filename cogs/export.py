@@ -2,6 +2,7 @@ import io
 import csv
 import discord
 from discord.ext import commands
+from helpers import send_ephemeral
 import database
 
 class DataExport(commands.Cog):
@@ -15,7 +16,7 @@ class DataExport(commands.Cog):
         entries = database.get_all_blacklisted_users()
 
         if not entries:
-            await ctx.send("❌ The global blacklist database is currently empty.", ephemeral=True)
+            await send_ephemeral(ctx, "❌ The global blacklist database is currently empty.")
             return
 
         # Create an in-memory string buffer for the CSV data

@@ -37,6 +37,25 @@ The key is only used by the web panel. The bot does not need it.
 python gatekeeper.py
 ```
 
+## Commands
+
+All commands also work with the `!` prefix (for example `!setlog`).
+
+| Command | Who can use it | What it does |
+| --- | --- | --- |
+| `/blacklist user` | Everyone | Check if a user is on the global blacklist. |
+| `/blacklist add user [reason]` | Admin | Add a user to the global blacklist and kick them from all servers. |
+| `/blacklist remove user` | Admin | Remove a user from the global blacklist. |
+| `/blacklist list` | Admin | Show all globally blacklisted users. |
+| `/whitelist user` | Admin | Check if a user is whitelisted in this server. |
+| `/whitelist add user` | Admin | Exempt a user from the global blacklist in this server. |
+| `/whitelist remove user` | Admin | Remove a user from the server whitelist. |
+| `/setlog channel` | Admin | Set the channel for security logs and kick reports. |
+| `/lockdown [channel] [reason]` | Admin | Block `@everyone` from sending messages in a channel. |
+| `/unlock [channel]` | Admin | Allow `@everyone` to send messages in a channel again. |
+| `/exportblacklist` | Admin | Download the global blacklist as a CSV file. |
+| `/status` | Everyone | Show bot uptime, latency, and server count. |
+
 ## Web panel
 
 The web panel is a small local web server. It serves `webpannel/index.html` and the `/api/blacklist` endpoints.

@@ -1,6 +1,7 @@
 import math
 import discord
 from discord.ext import commands
+from helpers import send_ephemeral
 import database
 
 
@@ -205,7 +206,7 @@ class Blacklist(commands.Cog):
     async def add(self, ctx: commands.Context, user: discord.User, *, reason: str = "No reason provided"):
         """Add a user to the GLOBAL network blacklist with interactive confirmation."""
         if database.is_globally_blacklisted(user.id):
-            await ctx.send(f"⚠️ {user.mention} is already on the global blacklist.", ephemeral=True)
+            await send_ephemeral(ctx, f"⚠️ {user.mention} is already on the global blacklist.")
             return
 
         view = BlacklistConfirmView(author_id=ctx.author.id)
@@ -245,7 +246,7 @@ class Blacklist(commands.Cog):
     async def remove(self, ctx: commands.Context, user: discord.User):
         """Remove a user from the global network blacklist with interactive confirmation."""
         if not database.is_globally_blacklisted(user.id):
-            await ctx.send(f"⚠️ {user.mention} is not currently on the global blacklist.", ephemeral=True)
+            await send_ephemeral(ctx, f"⚠️ {user.mention} is not currently on the global blacklist.")
             return
 
         view = BlacklistConfirmView(author_id=ctx.author.id)
